@@ -1,0 +1,22 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.log
+
+## Docker
+.dockerignore
+
+## Database
+*.mdf
+*.ldf
+
+## IDE
+.idea/
+.vscode/
+
+## Build
+publish/
+out/

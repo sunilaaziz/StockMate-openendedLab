@@ -1,0 +1,51 @@
+version: '3.9'
+
+services:
+  # ── SQL Server Database ──────────────────────────────────────────────────
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: stockmate_db
+    environment:
+      SA_PASSWORD: "StockMate@123"
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P StockMate@123 -Q 'SELECT 1' || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - stockmate_net
+
+  # ── ASP.NET Core API ─────────────────────────────────────────────────────
+  api:
+    build:
+      context: ./StockMateAPI
+      dockerfile: Dockerfile
+    container_name: stockmate_api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Server=db,1433;Database=StockMateDB;User Id=sa;Password=StockMate@123;TrustServerCertificate=True;
+      - Jwt__Key=StockMate_SuperSecretKey_2024_MinLength32Chars!
+      - Jwt__Issuer=StockMateAPI
+      - Jwt__Audience=StockMateClient
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - stockmate_net
+    restart: on-failure
+
+volumes:
+  sqldata:
+
+networks:
+  stockmate_net:
+    driver: bridge
